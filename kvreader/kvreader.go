@@ -14,14 +14,12 @@ import (
 
 const STRBUFFERSIZE = 2048
 const KEYBUFFERSIZE = 128000 - (128000 % 24) //os page cache, sized down so an array of hash+keyidx+validx is aligned
+const FLAG_USE_L2_INDEX = true
 
-var ERRMATCHFAIL error
+var ERRMATCHFAIL = errors.New("MATCHFAIL")
 
-func init() {
-	ERRMATCHFAIL = errors.New("MATCHFAIL")
-}
-
-func readFromFile(k string, hf *os.File, kf *os.File, vf *os.File) (key, val string, err error) {
+// retreive kv pair from indexed data on disk
+func readFromFile(k string, hf *os.File, kf *os.File, vf *os.File, l2fname ...string) (key, val string, err error) {
 	target := kvsaver.Hash(k)
 	buf := make([]byte, KEYBUFFERSIZE)
 	var fp int64
@@ -30,6 +28,12 @@ func readFromFile(k string, hf *os.File, kf *os.File, vf *os.File) (key, val str
 		return
 	}
 	hfl := info.Size()
+	if FLAG_USE_L2_INDEX {
+		if len(l2fname) != 1 {
+			panic("l2fname len != 1")
+		}
+		fp = l2Lookup(l2fname[0], target)
+	}
 	for fp < hfl {
 		var n int
 		n, err = hf.ReadAt(buf, fp)
@@ -84,4 +88,20 @@ func readFromFile(k string, hf *os.File, kf *os.File, vf *os.File) (key, val str
 	}
 	err = ERRMATCHFAIL
 	return
+}
+
+func l2Lookup(f string, h uint64) int64 {
+	bts, err := os.ReadFile(f)
+	if err != nil {
+		panic(err)
+	}
+	stat, err := os.Stat(f)
+	if err != nil {
+		panic(err)
+	}
+	l2c := stat.Size() / 8
+	stride := kvsaver.UINT64MAX / uint64(l2c)
+	bucket := h / stride
+	jmp := int64(binary.NativeEndian.Uint64(bts[bucket*8:]))
+	return jmp
 }

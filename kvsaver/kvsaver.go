@@ -75,7 +75,9 @@ func saveKVSlice(slc [][2]string, name string) error {
 		return 0
 	}
 	slices.SortFunc(hkvs, cmp)
+
 	//write to files
+
 	var kfl, vfl uint64
 	for _, t := range hkvs {
 		k := strings.ReplaceAll(t.k, " ", "\\_")
@@ -103,7 +105,6 @@ func saveKVSlice(slc [][2]string, name string) error {
 
 	}
 	return nil
-	//TODO: l2f.Write()
 }
 
 // hiding standard package by accident, but don't think we need it

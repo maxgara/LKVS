@@ -19,7 +19,7 @@ func TestReadFromFile(t *testing.T) {
 	if err != nil {
 		t.FailNow()
 	}
-	k, v, err := readFromFile("jackson", hf, kf, vf)
+	k, v, err := readFromFile("jackson", hf, kf, vf, "test0indexL2") // l2 index ignored if flag set false
 	if err == ERRMATCHFAIL {
 		fmt.Println(err)
 		t.FailNow()
